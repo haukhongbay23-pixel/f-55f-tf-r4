@@ -1,0 +1,127 @@
+
+
+-- 1. Khởi tạo ScreenGui & MainFrame
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ChiiHauuMenu"
+screenGui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 220, 0, 320) -- Tăng chiều cao để đủ chỗ cho các nút mới
+mainFrame.Position = UDim2.new(0.5, -110, 0.5, -160)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+mainFrame.Parent = screenGui
+Instance.new("UICorner", mainFrame)
+
+-- 2. Nút Bật/Tắt Menu
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(0, 80, 0, 30)
+toggleButton.Position = UDim2.new(0, 10, 0, 10)
+toggleButton.Text = "Menu: ON"
+toggleButton.Parent = screenGui
+Instance.new("UICorner", toggleButton)
+
+toggleButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+    toggleButton.Text = mainFrame.Visible and "Menu: ON" or "Menu: OFF"
+end)
+
+-- 3. Tiêu đề & Level
+local title = Instance.new("TextLabel")
+title.Text = "CHII HAUU HUB"
+title.Size = UDim2.new(1, 0, 0, 40)
+title.TextColor3 = Color3.fromRGB(0, 170, 255)
+title.BackgroundTransparency = 1
+title.Parent = mainFrame
+
+local lvLabel = Instance.new("TextLabel")
+lvLabel.Size = UDim2.new(0.9, 0, 0, 30)
+lvLabel.Position = UDim2.new(0.05, 0, 0.15, 0)
+lvLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+lvLabel.TextColor3 = Color3.fromRGB(255, 215, 0)
+lvLabel.Text = "Level: " .. game.Players.LocalPlayer.Data.Level.Value
+lvLabel.Parent = mainFrame
+Instance.new("UICorner", lvLabel)
+
+-- 4. Nút Auto Farm Level
+local farmButton = Instance.new("TextButton")
+farmButton.Text = "Auto Farm: OFF"
+farmButton.Size = UDim2.new(0.9, 0, 0, 45)
+farmButton.Position = UDim2.new(0.05, 0, 0.3, 0)
+farmButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+farmButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+farmButton.Parent = mainFrame
+Instance.new("UICorner", farmButton)
+
+-- 5. Nút Bật/Tắt Đánh Trên Không (Anti-Die)
+local airButton = Instance.new("TextButton")
+airButton.Text = "Farm Trên Không: OFF"
+airButton.Size = UDim2.new(0.9, 0, 0, 45)
+airButton.Position = UDim2.new(0.05, 0, 0.5, 0)
+airButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+airButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+airButton.Parent = mainFrame
+Instance.new("UICorner", airButton)
+
+-- LOGIC BIẾN TRẠNG THÁI
+local _G_AutoFarm = false
+local _G_AirFarm = false
+local player = game.Players.LocalPlayer
+
+-- HÀM NHẬN NHIỆM VỤ (Ví dụ)
+function GetQuest()
+    -- Trong game thật, bạn sẽ dùng RemoteEvent để nhận quest dựa theo level
+    -- game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("StartQuest", "QuestName", 1)
+    print("Đang tự động nhận nhiệm vụ phù hợp...")
+end
+
+-- HÀM ĐÁNH NHANH (Fast Attack)
+function FastAttack()
+    -- Gửi lệnh chém liên tục không chờ animation
+    local CombatRemote = game:GetService("ReplicatedStorage").Remotes.Validator -- Ví dụ
+    CombatRemote:FireServer(math.huge) 
+end
+
+-- LOGIC CHÍNH
+spawn(function()
+    while wait() do
+        if _G_AutoFarm then
+            pcall(function()
+                -- 1. Kiểm tra nếu chưa có Quest thì đi nhận
+                GetQuest()
+                
+                -- 2. Tìm quái (Ví dụ tìm quái gần nhất có tên trong Quest)
+                local Monster = workspace.Enemies:FindFirstChildOfClass("Model")
+                
+                if Monster and Monster:FindFirstChild("HumanoidRootPart") then
+                    -- 3. Di chuyển tới quái (Tween)
+                    -- Vị trí đánh: Nếu bật AirFarm thì đứng trên đầu quái 10-15 units
+                    local TargetPos = Monster.HumanoidRootPart.CFrame
+                    if _G_AirFarm then
+                        TargetPos = TargetPos * CFrame.new(0, 15, 0) -- Đứng trên cao
+                    else
+                        TargetPos = TargetPos * CFrame.new(0, 0, 5) -- Đứng trước mặt
+                    end
+                    
+                    player.Character.HumanoidRootPart.CFrame = TargetPos
+                    
+                    -- 4. Đánh quái nhanh
+                    FastAttack()
+                end
+            end)
+        end
+    end
+end)
+
+-- Sự kiện bấm nút
+farmButton.MouseButton1Click:Connect(function()
+    _G_AutoFarm = not _G_AutoFarm
+    farmButton.Text = _G_AutoFarm and "Auto Farm: ON" or "Auto Farm: OFF"
+    farmButton.BackgroundColor3 = _G_AutoFarm and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(60, 60, 60)
+end)
+
+airButton.MouseButton1Click:Connect(function()
+    _G_AirFarm = not _G_AirFarm
+    airButton.Text = _G_AirFarm and "Farm Trên Không: ON" or "Farm Trên Không: OFF"
+    airButton.BackgroundColor3 = _G_AirFarm and Color3.fromRGB(170, 85, 0) or Color3.fromRGB(60, 60, 60)
+end)
